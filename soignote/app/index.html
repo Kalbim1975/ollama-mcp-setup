@@ -210,8 +210,16 @@ body.printing .map svg{max-width:70px}
 .news2-level.low{color:var(--ok)} .news2-level.medium{color:#a56800} .news2-level.high{color:var(--danger)}
 .news2-alert{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--danger-bg);color:var(--danger);font-weight:700}
 .news2-note{font-size:.8rem;color:var(--muted);margin-top:14px}
+.privacy{padding-block:18px 48px;max-width:900px}
+.privacy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.privacy-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.privacy-card h2{font-size:1.05rem;margin:0 0 7px}
+.privacy-card p{margin:0;color:var(--muted);font-size:.93rem;line-height:1.45}
+.privacy-card.safe{border-left:5px solid var(--ok)} .privacy-card.warn{border-left:5px solid var(--danger)} .privacy-card.info{border-left:5px solid var(--accent)}
+.privacy-list{margin:9px 0 0;padding-left:19px;color:var(--muted);font-size:.9rem}.privacy-list li{margin:4px 0}
+.privacy-banner{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--danger-bg);border:1px solid var(--danger);color:var(--danger);font-weight:700}
 @media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.blocks{grid-template-columns:minmax(0,1fr)} nav.tabs{margin-left:0;width:100%;overflow-x:auto;padding-bottom:2px}.tab{white-space:nowrap}.hero{padding-top:22px}.grid{grid-template-columns:1fr;gap:12px}.card{padding:15px 14px}.results{margin-top:14px}.ecg-grid{grid-template-columns:1fr}}
-@media (max-width:460px){.news2-row{grid-template-columns:1fr}.news2-total{align-items:flex-start;flex-direction:column;gap:2px}}
+@media (max-width:460px){.news2-row{grid-template-columns:1fr}.news2-total{align-items:flex-start;flex-direction:column;gap:2px}.privacy-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1814,6 +1822,8 @@ function renderHome(){
       <button class="quick-card" data-home="gas"><span class="qicon">◌</span><strong>Gaz du sang</strong><span>Retrouvez directement les fiches qui contiennent les éléments de gaz du sang.</span></button>
       <button class="quick-card" data-home="news2"><span class="qicon">⚕</span><strong>Score NEWS2</strong><span>Évaluez automatiquement le risque de gravité à partir des constantes.</span></button>
       <button class="quick-card" data-home="clearance"><span class="qicon">↘</span><strong>Clairance rénale</strong><span>Estimez la clairance de la créatinine avec Cockcroft–Gault.</span></button>
+      <button class="quick-card" data-home="bmi"><span class="qicon">▥</span><strong>IMC & surface corporelle</strong><span>Calculez l’indice de masse corporelle et la surface corporelle.</span></button>
+      <button class="quick-card" data-home="privacy"><span class="qicon">▣</span><strong>Confidentialité & sécurité</strong><span>Règles d’usage, données locales et précautions pour les données de santé.</span></button>
       <button class="quick-card" data-home="quiz"><span class="qicon">?</span><strong>Quiz de révision</strong><span>Des questions tirées de vos fiches, en priorité celles à revoir.</span></button>
       <button class="quick-card" data-home="fav"><span class="qicon">★</span><strong>${store.fav.length} favoris</strong><span>Retrouvez les fiches que vous voulez garder sous la main.</span></button>
     </div>
@@ -1825,6 +1835,8 @@ function renderHome(){
     if(target==="dilutions"){dosesSub="calc";go("doses");return}
     if(target==="news2"){dosesSub="news2";go("doses");return}
     if(target==="clearance"){dosesSub="clearance";go("doses");return}
+    if(target==="bmi"){dosesSub="bmi";go("doses");return}
+    if(target==="privacy"){go("privacy");return}
     go(target);
   });
   app.querySelectorAll("[data-cat-home]").forEach(b=>b.onclick=()=>{state.cat=b.dataset.catHome;go("list")});
@@ -2432,22 +2444,73 @@ function renderClearance(){
   root.querySelectorAll('[data-cg]').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
   render();
 }
+function renderBMI(){
+  app.innerHTML=`<section class="news2 bmi-tool">
+    <div class="eyebrow">Repères anthropométriques</div>
+    <h1>IMC & surface corporelle</h1>
+    <p class="lead">Saisissez la taille et le poids. Les deux résultats se mettent à jour automatiquement.</p>
+    <section class="news2-card">
+      <div class="news2-row"><label for="bmi-weight">Poids<small>Poids mesuré, en kilogrammes</small></label><input id="bmi-weight" data-bmi="weight" inputmode="decimal" placeholder="ex. 70"><span>kg</span></div>
+      <div class="news2-row"><label for="bmi-height">Taille<small>Taille mesurée, en centimètres</small></label><input id="bmi-height" data-bmi="height" inputmode="decimal" placeholder="ex. 175"><span>cm</span></div>
+    </section>
+    <div class="news2-grid" style="margin-top:12px">
+      <section class="news2-summary"><div class="news2-total"><span>IMC</span><strong id="bmi-result">—</strong><span class="news2-level">kg/m²</span></div><div id="bmi-class" class="news2-note">Renseignez le poids et la taille.</div></section>
+      <section class="news2-summary"><div class="news2-total"><span>Surface corporelle</span><strong id="bsa-result">—</strong><span class="news2-level">m²</span></div><div class="news2-note">Formule de Mosteller.</div></section>
+    </div>
+    <p class="news2-note">L’IMC est un repère de dépistage chez l’adulte et ne constitue pas à lui seul une évaluation nutritionnelle. La surface corporelle est une estimation : toute utilisation pour une posologie doit respecter le protocole et la prescription concernés.</p>
+  </section>`;
+  const root=app.querySelector('.bmi-tool');
+  const num=v=>{const x=parseFloat(String(v).replace(',','.'));return Number.isFinite(x)&&x>0?x:null};
+  const fmt=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:2});
+  const render=()=>{
+    const values={};root.querySelectorAll('[data-bmi]').forEach(el=>values[el.dataset.bmi]=el.value);
+    const weight=num(values.weight),height=num(values.height),out=root.querySelector('#bmi-result'),bsa=root.querySelector('#bsa-result'),classification=root.querySelector('#bmi-class');
+    if(weight===null||height===null){out.textContent='—';bsa.textContent='—';classification.textContent='Renseignez le poids et la taille.';return}
+    const h=height/100, bmi=weight/(h*h), surface=Math.sqrt(height*weight/3600);
+    out.textContent=fmt(bmi);bsa.textContent=fmt(surface);
+    classification.textContent=bmi<18.5?'Repère adulte : insuffisance pondérale (< 18,5).':bmi<25?'Repère adulte : corpulence dite normale (18,5–24,9).':bmi<30?'Repère adulte : surpoids (25–29,9).':'Repère adulte : obésité (≥ 30).';
+  };
+  root.querySelectorAll('[data-bmi]').forEach(el=>el.addEventListener('input',render));
+  render();
+}
+function renderPrivacy(){
+  app.innerHTML=`<section class="privacy">
+    <div class="eyebrow">Confidentialité · sécurité · données de santé</div>
+    <h1>RGPD et sécurité des données</h1>
+    <p class="lead">Cette page décrit l’état actuel de Soignote et les règles d’usage à respecter. Elle ne constitue pas une attestation juridique de conformité RGPD ou HDS.</p>
+    <div class="privacy-grid">
+      <section class="privacy-card safe"><h2>Ce que Soignote stocke actuellement</h2><p>L’application statique conserve localement, dans le navigateur, les fiches favorites et l’état « révisée ». Ces éléments restent sur l’appareil de l’utilisateur.</p></section>
+      <section class="privacy-card safe"><h2>Ce que les calculateurs font</h2><p>Les valeurs saisies dans NEWS2, les dilutions, la clairance, l’IMC et les autres outils servent au calcul affiché. Soignote ne les enregistre pas dans son stockage applicatif.</p></section>
+      <section class="privacy-card info"><h2>Architecture actuelle</h2><p>Soignote est une application HTML/CSS/JavaScript statique, sans compte patient ni base de données de santé intégrée. Le service worker peut conserver les fichiers de l’application pour le mode hors connexion.</p></section>
+      <section class="privacy-card warn"><h2>Donnée interdite dans cette version</h2><p>Ne saisissez pas de nom, prénom, date de naissance, numéro de dossier, photographie, résultat biologique nominatif ou autre donnée permettant d’identifier un patient.</p></section>
+    </div>
+    <div class="privacy-banner">Soignote ne doit pas être utilisé comme dossier patient ni comme espace de stockage de données de santé identifiantes.</div>
+    <div class="privacy-grid">
+      <section class="privacy-card info"><h2>Mesures recommandées avant usage institutionnel</h2><ul class="privacy-list"><li>Définir le responsable de traitement et la finalité.</li><li>Documenter les données, les durées de conservation et les accès.</li><li>Évaluer les mesures de sécurité, les sauvegardes et la gestion des incidents.</li><li>Faire valider l’usage par le référent RGPD, la direction et le référent sécurité.</li></ul></section>
+      <section class="privacy-card info"><h2>Hébergement de données de santé</h2><p>Si une future version héberge des données de santé à caractère personnel pour le compte d’un tiers, l’hébergement, les contrats et la certification HDS devront être vérifiés avec l’organisme compétent. Cette version publique ne revendique pas ce statut.</p></section>
+    </div>
+    <section class="privacy-card" style="margin-top:14px"><h2>Bonnes pratiques sur iPhone</h2><ul class="privacy-list"><li>Utiliser un appareil verrouillé par code ou biométrie.</li><li>Ne pas partager de capture contenant des informations patient.</li><li>Effacer les données du site ou désinstaller la PWA si l’appareil est cédé.</li><li>Pour un usage clinique, privilégier des valeurs anonymisées ou fictives.</li></ul></section>
+    <p class="note">Référentiel de prudence : principes RGPD de minimisation, information, limitation des finalités et sécurité ; exigences HDS à vérifier uniquement si des données de santé personnelles sont effectivement hébergées.</p>
+  </section>`;
+}
 function renderDoses(){
   app.innerHTML=`<nav class="subtabs" aria-label="Outils de calcul">
     <button class="tab" data-sub="calc" aria-pressed="${dosesSub==="calc"}">Calculs infirmiers</button>
     <button class="tab" data-sub="edm" aria-pressed="${dosesSub==="edm"}">État de mal</button>
     <button class="tab" data-sub="news2" aria-pressed="${dosesSub==="news2"}">NEWS2</button>
     <button class="tab" data-sub="clearance" aria-pressed="${dosesSub==="clearance"}">Clairance</button>
+    <button class="tab" data-sub="bmi" aria-pressed="${dosesSub==="bmi"}">IMC & surface</button>
     <button class="tab smur" data-sub="smur" aria-pressed="${dosesSub==="smur"}">Fiches SMUR</button>
   </nav><div id="dzhost"></div>`;
   app.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{dosesSub=b.dataset.sub;renderDoses()});
   if(dosesSub==="news2"){renderNews2();return}
   if(dosesSub==="clearance"){renderClearance();return}
+  if(dosesSub==="bmi"){renderBMI();return}
   if(dosesSub==="smur"){renderSMUR();return}
   if(dosesSub==="edm") mountShadow(DZ_CSS,DZ_HTML,DZ_INIT); else mountShadow(CI_CSS,CI_HTML,CI_INIT);
 }
 
-function go(v){state.view=v;setTabs(v);if(v==="home")renderHome();else if(v==="quiz")renderQuiz();else if(v==="doses")renderDoses();else renderList(v==="fav");window.scrollTo(0,0)}
+function go(v){state.view=v;setTabs(v);if(v==="home")renderHome();else if(v==="quiz")renderQuiz();else if(v==="doses")renderDoses();else if(v==="privacy")renderPrivacy();else renderList(v==="fav");window.scrollTo(0,0)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(location.hash)history.replaceState(null,"",location.pathname+location.search);go(b.dataset.view)});
 document.getElementById("home").onclick=()=>{state.cat=null;state.q="";if(location.hash)history.replaceState(null,"",location.pathname+location.search);go("home")};
 function route(){const id=location.hash.slice(1);if(id==="doses"){go("doses");return}if(id&&F.some(f=>f.id===id)){setTabs("list");renderFiche(id)}else go(state.view)}
