@@ -1823,6 +1823,7 @@ function renderHome(){
       <button class="quick-card" data-home="news2"><span class="qicon">⚕</span><strong>Score NEWS2</strong><span>Évaluez automatiquement le risque de gravité à partir des constantes.</span></button>
       <button class="quick-card" data-home="clearance"><span class="qicon">↘</span><strong>Clairance rénale</strong><span>Estimez la clairance de la créatinine avec Cockcroft–Gault.</span></button>
       <button class="quick-card" data-home="bmi"><span class="qicon">▥</span><strong>IMC & surface corporelle</strong><span>Calculez l’indice de masse corporelle et la surface corporelle.</span></button>
+      <button class="quick-card" data-home="renal-dose"><span class="qicon">⇩</span><strong>Posologie rénale</strong><span>Appliquez les coefficients d’un protocole validé à une dose prescrite.</span></button>
       <button class="quick-card" data-home="privacy"><span class="qicon">▣</span><strong>Confidentialité & sécurité</strong><span>Règles d’usage, données locales et précautions pour les données de santé.</span></button>
       <button class="quick-card" data-home="quiz"><span class="qicon">?</span><strong>Quiz de révision</strong><span>Des questions tirées de vos fiches, en priorité celles à revoir.</span></button>
       <button class="quick-card" data-home="fav"><span class="qicon">★</span><strong>${store.fav.length} favoris</strong><span>Retrouvez les fiches que vous voulez garder sous la main.</span></button>
@@ -1836,6 +1837,7 @@ function renderHome(){
     if(target==="news2"){dosesSub="news2";go("doses");return}
     if(target==="clearance"){dosesSub="clearance";go("doses");return}
     if(target==="bmi"){dosesSub="bmi";go("doses");return}
+    if(target==="renal-dose"){dosesSub="renal-dose";go("doses");return}
     if(target==="privacy"){go("privacy");return}
     go(target);
   });
@@ -2473,6 +2475,38 @@ function renderBMI(){
   root.querySelectorAll('[data-bmi]').forEach(el=>el.addEventListener('input',render));
   render();
 }
+function renderRenalDose(){
+  app.innerHTML=`<section class="news2 renal-dose">
+    <div class="eyebrow">Aide au calcul · protocole médicamenteux</div>
+    <h1>Posologie & fonction rénale</h1>
+    <p class="lead">Renseignez la dose de référence et les coefficients d’adaptation indiqués par le protocole validé du médicament. Le calculateur ne choisit pas de seuil ni de posologie à votre place.</p>
+    <section class="news2-card">
+      <div class="news2-row"><label for="rd-crcl">Clairance du patient<small>Résultat Cockcroft–Gault ou valeur validée par l’équipe</small></label><input id="rd-crcl" data-rd="crcl" inputmode="decimal" placeholder="ex. 35"><span>mL/min</span></div>
+      <div class="news2-row"><label for="rd-dose">Dose de référence<small>Dose prescrite ou dose de la fiche du médicament</small></label><input id="rd-dose" data-rd="dose" inputmode="decimal" placeholder="ex. 500"><select id="rd-unit" data-rd="unit" aria-label="Unité de dose"><option>mg</option><option>g</option><option>µg</option><option>UI</option><option>mL</option></select></div>
+      <div class="news2-row"><label for="rd-interval">Intervalle de référence<small>Temps entre deux prises ou administrations</small></label><input id="rd-interval" data-rd="interval" inputmode="decimal" placeholder="ex. 8"><span>heures</span></div>
+      <div class="news2-row"><label for="rd-reduction">Réduction de dose validée<small>Valeur reprise du protocole, en pourcentage</small></label><input id="rd-reduction" data-rd="reduction" inputmode="decimal" placeholder="ex. 50"><span>%</span></div>
+      <div class="news2-row"><label for="rd-factor">Facteur d’intervalle validé<small>1 = inchangé · 2 = intervalle doublé</small></label><input id="rd-factor" data-rd="factor" inputmode="decimal" placeholder="ex. 2"><span>×</span></div>
+    </section>
+    <section class="news2-summary" aria-live="polite"><div class="news2-total"><span>Résultat appliqué</span><strong id="rd-result">—</strong><span class="news2-level">protocole</span></div><div id="rd-detail" class="news2-note">Renseignez les cinq valeurs pour obtenir le calcul.</div></section>
+    <div class="privacy-banner" style="background:var(--warn-bg);border-color:var(--accent);color:var(--ink)">Aucune adaptation automatique n’est déduite de la clairance seule : les seuils et coefficients sont propres à chaque médicament. Vérifiez la fiche, la prescription et le protocole local avant toute administration.</div>
+    <div class="actions"><button class="btn" data-open-clearance>Ouvrir la clairance rénale</button></div>
+  </section>`;
+  const root=app.querySelector('.renal-dose');
+  const num=v=>{const x=parseFloat(String(v).replace(',','.'));return Number.isFinite(x)&&x>0?x:null};
+  const fmt=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:v>=10?1:2});
+  const render=()=>{
+    const values={};root.querySelectorAll('[data-rd]').forEach(el=>values[el.dataset.rd]=el.value);
+    const crcl=num(values.crcl),dose=num(values.dose),interval=num(values.interval),reduction=values.reduction===''?0:num(values.reduction),factor=values.factor===''?1:num(values.factor);
+    const out=root.querySelector('#rd-result'),detail=root.querySelector('#rd-detail');
+    if(crcl===null||dose===null||interval===null||reduction===null||factor===null||reduction>100){out.textContent='—';detail.textContent='Renseignez des valeurs valides : réduction entre 0 et 100 %, facteurs supérieurs à 0.';return}
+    const adjustedDose=dose*(1-reduction/100),adjustedInterval=interval*factor;
+    out.textContent=fmt(adjustedDose)+' '+values.unit+' · q'+fmt(adjustedInterval)+' h';
+    detail.textContent='Clairance renseignée : '+fmt(crcl)+' mL/min · Dose : '+fmt(dose)+' '+values.unit+' × '+fmt(1-reduction/100)+' · Intervalle : '+fmt(interval)+' h × '+fmt(factor)+'.';
+  };
+  root.querySelectorAll('[data-rd]').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
+  root.querySelector('[data-open-clearance]').onclick=()=>{dosesSub='clearance';renderDoses()};
+  render();
+}
 function renderPrivacy(){
   app.innerHTML=`<section class="privacy">
     <div class="eyebrow">Confidentialité · sécurité · données de santé</div>
@@ -2500,12 +2534,14 @@ function renderDoses(){
     <button class="tab" data-sub="news2" aria-pressed="${dosesSub==="news2"}">NEWS2</button>
     <button class="tab" data-sub="clearance" aria-pressed="${dosesSub==="clearance"}">Clairance</button>
     <button class="tab" data-sub="bmi" aria-pressed="${dosesSub==="bmi"}">IMC & surface</button>
+    <button class="tab" data-sub="renal-dose" aria-pressed="${dosesSub==="renal-dose"}">Posologie rénale</button>
     <button class="tab smur" data-sub="smur" aria-pressed="${dosesSub==="smur"}">Fiches SMUR</button>
   </nav><div id="dzhost"></div>`;
   app.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{dosesSub=b.dataset.sub;renderDoses()});
   if(dosesSub==="news2"){renderNews2();return}
   if(dosesSub==="clearance"){renderClearance();return}
   if(dosesSub==="bmi"){renderBMI();return}
+  if(dosesSub==="renal-dose"){renderRenalDose();return}
   if(dosesSub==="smur"){renderSMUR();return}
   if(dosesSub==="edm") mountShadow(DZ_CSS,DZ_HTML,DZ_INIT); else mountShadow(CI_CSS,CI_HTML,CI_INIT);
 }
