@@ -2218,8 +2218,20 @@ calc('c6', (v) => {
     'Calcul : ' + fmt(b) + ' bar × ' + vb + ' L ÷ ' + fmt(d) + ' L/min = ' + fmt(b * vb / d) + ' min, − 10 % = ' + fmt(min) + ' min'] };
 });
 }
-const SMUR_URL="https://claude.ai/artifact/HwPfRtBN2WFPt8soEYBva9";
 let dosesSub="calc";
+const SMUR_FICHES=["sca","avc","asthme","ep","sepsis","anaphylaxie","pneumopathie","meningite","pneumothorax","peritonite","polytrauma","chocardio"];
+function renderSMUR(){
+  const fiches=SMUR_FICHES.map(id=>F.find(f=>f.id===id)).filter(Boolean);
+  const host=document.getElementById("dzhost");
+  host.innerHTML=`<section class="fiche smur-page">
+    <div class="eyebrow">Réflexes d’urgence · SMUR</div>
+    <h1 style="font-size:clamp(1.7rem,4.5vw,2.4rem);margin-top:6px">Fiches SMUR</h1>
+    <p style="color:var(--muted);max-width:62ch">Un accès rapide aux fiches d’urgence déjà présentes dans Soignote. Touchez une fiche pour retrouver les signes, les examens, le traitement et le rôle infirmier.</p>
+    <div class="grid smur-grid">${fiches.map(cardHTML).join("")}</div>
+    <p class="note">Support de révision : ces fiches ne remplacent pas les protocoles du SMUR, la prescription médicale ou les consignes de l’équipe.</p>
+  </section>`;
+  host.querySelectorAll(".card").forEach(b=>b.onclick=()=>openFiche(b.dataset.id,"doses"));
+}
 function mountShadow(css,html,init){
   const host=document.getElementById("dzhost");
   const sh=host.shadowRoot||host.attachShadow({mode:"open"});
@@ -2232,9 +2244,10 @@ function renderDoses(){
   app.innerHTML=`<nav class="subtabs" aria-label="Outils de calcul">
     <button class="tab" data-sub="calc" aria-pressed="${dosesSub==="calc"}">Calculs infirmiers</button>
     <button class="tab" data-sub="edm" aria-pressed="${dosesSub==="edm"}">État de mal</button>
-    <a class="tab smur" href="${SMUR_URL}" target="_blank" rel="noopener">Fiches SMUR ↗</a>
+    <button class="tab smur" data-sub="smur" aria-pressed="${dosesSub==="smur"}">Fiches SMUR</button>
   </nav><div id="dzhost"></div>`;
   app.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{dosesSub=b.dataset.sub;renderDoses()});
+  if(dosesSub==="smur"){renderSMUR();return}
   if(dosesSub==="edm") mountShadow(DZ_CSS,DZ_HTML,DZ_INIT); else mountShadow(CI_CSS,CI_HTML,CI_INIT);
 }
 
