@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<title>Soignote — Révisions IFSI</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f6f8b">
@@ -16,7 +17,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 </script>
 </head>
 <body style="margin:0">
-<title>Soignote</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -32,7 +32,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   --body:#e9eef3; --organ:#a9b7c7;
   --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --f-body:"Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
-  --r:14px;
+  --r:16px; --shadow:0 8px 28px rgba(20,33,58,.07);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0f1520; --surface:#18202e; --ink:#e8edf5; --muted:#9aa7bc; --line:#2a3446;
@@ -51,7 +51,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;fle
 .logo{font-family:var(--f-display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;cursor:pointer;background:none;border:0;color:var(--ink);padding:0}
 .logo span{color:var(--accent)}
 nav.tabs{display:flex;gap:6px;margin-left:auto}
-.tab{font:inherit;font-size:.9rem;border:1px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+.tab{font:inherit;font-size:.9rem;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
 .tab[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
@@ -68,15 +68,17 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{font:inherit;font-size:.9rem;font-weight:700;border:2px solid var(--c,var(--muted));background:transparent;color:var(--c,var(--ink));padding:5px 13px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--c,var(--ink));color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding-block:20px 40px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;position:relative}
-.card:hover{border-color:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding-block:20px 40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;position:relative;box-shadow:0 1px 0 rgba(20,33,58,.02);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover,.card:focus-visible{border-color:var(--c);box-shadow:var(--shadow);transform:translateY(-2px)}
 .tag{display:inline-block;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#fff;background:var(--c);padding:2px 8px;border-radius:6px;align-self:flex-start}
 .card h3{font-size:1.1rem}
 .card p{margin:0;color:var(--muted);font-size:.92rem}
 .card .marks{position:absolute;top:12px;right:14px;display:flex;gap:4px;font-size:.8rem}
 .dot-ok{color:var(--ok)} .dot-fav{color:var(--c-endo)}
-.empty{grid-column:1/-1;color:var(--muted);padding:30px 0;text-align:center}
+.empty{grid-column:1/-1;color:var(--muted);padding:30px 16px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
+.results{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:var(--muted);font-size:.9rem}
+.results strong{color:var(--ink)}
 /* fiche */
 .fiche{padding-block:18px 48px}
 .back{font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;padding:4px 0;font-weight:700}
@@ -159,7 +161,7 @@ body.printing .map svg{max-width:70px}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;padding-top:16px}
 .subtabs .tab{text-decoration:none;display:inline-block}
 .subtabs .smur{border-style:dashed}
-@media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.blocks{grid-template-columns:minmax(0,1fr)} nav.tabs{margin-left:0;width:100%}}
+@media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.blocks{grid-template-columns:minmax(0,1fr)} nav.tabs{margin-left:0;width:100%;overflow-x:auto;padding-bottom:2px}.tab{white-space:nowrap}.hero{padding-top:22px}.grid{grid-template-columns:1fr;gap:12px}.card{padding:15px 14px}.results{margin-top:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1732,13 +1734,13 @@ function bodyMap(zs){
   </svg>`;
 }
 
-const KEY="soignote-v1";
+const KEY="soignote-v2";
 let store={fav:[],done:[]};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.fav))store=s}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("soignote-v1"));if(s){store={fav:Array.isArray(s.fav)?s.fav:[],done:Array.isArray(s.done)?s.done:[]}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 const toggle=(arr,id)=>{const i=store[arr].indexOf(id);i<0?store[arr].push(id):store[arr].splice(i,1);save()};
 
-let state={view:"list",cat:null,q:""};
+let state={view:"list",cat:null,q:"",returnView:"list"};
 const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const col=cat=>`var(${CATS[cat].c})`;
@@ -1769,11 +1771,13 @@ function renderList(onlyFav){
     <div class="chips"><button class="chip" data-cat="" aria-pressed="${!state.cat}">Toutes</button>
       ${usedCats.map(c=>`<button class="chip" style="--c:${col(c)}" data-cat="${c}" aria-pressed="${state.cat===c}">${CATS[c].n}</button>`).join("")}</div>
   </section>
-  <section class="grid">${list.length?list.map(cardHTML).join(""):`<div class="empty">${onlyFav?"Aucun favori pour l'instant. Ouvre une fiche et touche « ☆ Favori ».":"Aucune fiche ne correspond."}</div>`}</section>`;
+  <div class="results"><span><strong>${list.length}</strong> résultat${list.length>1?"s":""}</span>${q||state.cat?`<button class="btn" id="clearFilters">Réinitialiser</button>`:""}</div>
+  <section class="grid">${list.length?list.map(cardHTML).join(""):`<div class="empty">${onlyFav?"Aucun favori pour l'instant. Ouvre une fiche et touche « ☆ Favori ».":"Aucune fiche ne correspond. Essaie un autre mot ou réinitialise les filtres."}</div>`}</section>`;
   const inp=document.getElementById("q");
   inp.addEventListener("input",e=>{state.q=e.target.value;const pos=e.target.selectionStart;renderList(onlyFav);const n=document.getElementById("q");n.focus();n.setSelectionRange(pos,pos)});
   app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat||null;renderList(onlyFav)});
-  app.querySelectorAll(".card").forEach(b=>b.onclick=()=>openFiche(b.dataset.id));
+  document.getElementById("clearFilters")?.addEventListener("click",()=>{state.cat=null;state.q="";renderList(onlyFav)});
+  app.querySelectorAll(".card").forEach(b=>b.onclick=()=>openFiche(b.dataset.id,"list"));
 }
 
 const ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
@@ -1781,7 +1785,7 @@ function renderFiche(id){
   const f=F.find(x=>x.id===id); if(!f){location.hash="";return go("list")}
   const fav=store.fav.includes(id),done=store.done.includes(id);
   app.innerHTML=ficheHTML(f,fav,done);
-  document.getElementById("back").onclick=()=>{location.hash="";go("list")};
+  document.getElementById("back").onclick=()=>{location.hash="";go(state.returnView||"list")};
   document.getElementById("fav").onclick=()=>{toggle("fav",id);renderFiche(id)};
   document.getElementById("done").onclick=()=>{toggle("done",id);renderFiche(id)};
   document.getElementById("rev").onclick=e=>{document.getElementById("ans").hidden=false;e.target.hidden=true};
@@ -1824,11 +1828,13 @@ window.__printAll=function(){
     <section class="fiche"><h2 style="font-size:22px">Sommaire</h2><div class="toc">${toc}</div></section>`
     + sorted.map(f=>ficheHTML(f,false,false)).join("");
 };
-function openFiche(id){location.hash=id}
+function openFiche(id,from="list"){state.returnView=from;location.hash=id}
 
 let quiz=null;
 function startQuiz(){
-  const deck=F.map(f=>f.id).sort(()=>Math.random()-.5);
+  const priority=F.filter(f=>!store.done.includes(f.id));
+  const pool=[...priority,...F.filter(f=>store.done.includes(f.id))].sort(()=>Math.random()-.5);
+  const deck=pool.slice(0,Math.min(10,pool.length)).map(f=>f.id);
   quiz={deck,i:0,ok:0,shown:false};
 }
 function renderQuiz(){
@@ -1843,8 +1849,8 @@ function renderQuiz(){
   const f=F.find(x=>x.id===deck[i]);
   app.innerHTML=`<section class="quiz">
     <div class="eyebrow">Questions de partiel</div>
-    <div class="progress" aria-hidden="true"><i style="width:${i/deck.length*100}%"></i></div>
-    <div class="qmeta"><span>Question ${i+1} / ${deck.length}</span><span>${ok} sues</span></div>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${deck.length}" aria-valuenow="${i}" aria-label="Progression du quiz"><i style="width:${i/deck.length*100}%"></i></div>
+    <div class="qmeta"><span>Question ${i+1} / ${deck.length}</span><span>${ok} bonne${ok>1?"s":""} réponse${ok>1?"s":""}</span></div>
     <div class="qcard" style="--c:${col(f.cat)}"><span class="tag">${CATS[f.cat].n} · ${esc(f.t)}</span>
       <h2>${esc(f.q.q)}</h2>
       ${quiz.shown?`<div class="answer">${esc(f.q.a)}</div>
@@ -1852,7 +1858,7 @@ function renderQuiz(){
       :`<div class="btnrow"><button class="btn primary" id="show">Voir la réponse</button></div>`}
     </div></section>`;
   const next=good=>{if(good){quiz.ok++;if(!store.done.includes(f.id)){store.done.push(f.id);save()}}quiz.i++;quiz.shown=false;renderQuiz()};
-  if(quiz.shown){document.getElementById("yes").onclick=()=>next(true);document.getElementById("no").onclick=()=>next(false);document.getElementById("see").onclick=()=>openFiche(f.id)}
+  if(quiz.shown){document.getElementById("yes").onclick=()=>next(true);document.getElementById("no").onclick=()=>next(false);document.getElementById("see").onclick=()=>openFiche(f.id,"quiz")}
   else document.getElementById("show").onclick=()=>{quiz.shown=true;renderQuiz()};
 }
 
