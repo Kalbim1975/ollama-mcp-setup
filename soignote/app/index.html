@@ -193,7 +193,25 @@ body.printing .map svg{max-width:70px}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;padding-top:16px}
 .subtabs .tab{text-decoration:none;display:inline-block}
 .subtabs .smur{border-style:dashed}
+.news2{padding-block:18px 48px;max-width:760px}
+.news2 .lead{margin:10px 0 14px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:13px 15px;color:var(--muted)}
+.news2-grid{display:grid;gap:12px}
+.news2-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.news2-card h2{font-size:1rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.news2-card h2 output{font:700 1.1rem var(--f-display);color:var(--accent)}
+.news2-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,180px);gap:10px;align-items:center}
+.news2-row label{font-weight:700}
+.news2-row small{display:block;color:var(--muted);font-weight:400;font-size:.82rem}
+.news2-row input,.news2-row select{width:100%;font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.news2-summary{margin-top:14px;background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:16px}
+.news2-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.news2-total strong{font:800 2.3rem var(--f-display);color:var(--accent)}
+.news2-level{font:800 1.1rem var(--f-display)}
+.news2-level.low{color:var(--ok)} .news2-level.medium{color:#a56800} .news2-level.high{color:var(--danger)}
+.news2-alert{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--danger-bg);color:var(--danger);font-weight:700}
+.news2-note{font-size:.8rem;color:var(--muted);margin-top:14px}
 @media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.blocks{grid-template-columns:minmax(0,1fr)} nav.tabs{margin-left:0;width:100%;overflow-x:auto;padding-bottom:2px}.tab{white-space:nowrap}.hero{padding-top:22px}.grid{grid-template-columns:1fr;gap:12px}.card{padding:15px 14px}.results{margin-top:14px}.ecg-grid{grid-template-columns:1fr}}
+@media (max-width:460px){.news2-row{grid-template-columns:1fr}.news2-total{align-items:flex-start;flex-direction:column;gap:2px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1794,6 +1812,8 @@ function renderHome(){
       <button class="quick-card" data-home="list"><span class="qicon">▦</span><strong>${F.length} fiches</strong><span>Pathologies classées par spécialité, avec recherche et favoris.</span></button>
       <button class="quick-card" data-home="dilutions"><span class="qicon">⌁</span><strong>Dilutions & calculs</strong><span>Volume à prélever, dilution finale, perfusions, SAP et oxygène.</span></button>
       <button class="quick-card" data-home="gas"><span class="qicon">◌</span><strong>Gaz du sang</strong><span>Retrouvez directement les fiches qui contiennent les éléments de gaz du sang.</span></button>
+      <button class="quick-card" data-home="news2"><span class="qicon">⚕</span><strong>Score NEWS2</strong><span>Évaluez automatiquement le risque de gravité à partir des constantes.</span></button>
+      <button class="quick-card" data-home="clearance"><span class="qicon">↘</span><strong>Clairance rénale</strong><span>Estimez la clairance de la créatinine avec Cockcroft–Gault.</span></button>
       <button class="quick-card" data-home="quiz"><span class="qicon">?</span><strong>Quiz de révision</strong><span>Des questions tirées de vos fiches, en priorité celles à revoir.</span></button>
       <button class="quick-card" data-home="fav"><span class="qicon">★</span><strong>${store.fav.length} favoris</strong><span>Retrouvez les fiches que vous voulez garder sous la main.</span></button>
     </div>
@@ -1803,6 +1823,8 @@ function renderHome(){
     const target=b.dataset.home;
     if(target==="gas"){state.cat=null;state.q="gaz du sang";go("list");return}
     if(target==="dilutions"){dosesSub="calc";go("doses");return}
+    if(target==="news2"){dosesSub="news2";go("doses");return}
+    if(target==="clearance"){dosesSub="clearance";go("doses");return}
     go(target);
   });
   app.querySelectorAll("[data-cat-home]").forEach(b=>b.onclick=()=>{state.cat=b.dataset.catHome;go("list")});
@@ -2326,13 +2348,101 @@ function mountShadow(css,html,init){
   if(th) sh.querySelector(".dzroot").setAttribute("data-theme",th);
   init(sh);
 }
+function renderNews2(){
+  const scoreRows=[
+    ['rr','Fréquence respiratoire','/min','Respirations par minute'],
+    ['spo2','SpO₂','%','Choisir l’échelle selon la cible prescrite'],
+    ['sbp','Pression artérielle systolique','mmHg','PAS en mmHg'],
+    ['pulse','Pouls','/min','Battements par minute'],
+    ['temp','Température','°C','Température corporelle'],
+    ['conscious','Conscience','', 'Alerte, confusion nouvelle ou réponse V/P/U']
+  ];
+  app.innerHTML=`<section class="news2">
+    <div class="eyebrow">Évaluation de la gravité · adulte</div>
+    <h1>Score NEWS2</h1>
+    <p class="lead">Saisissez les constantes mesurées. Le score se recalcule automatiquement. Une alerte est affichée dès qu’un paramètre vaut 3 points.</p>
+    <div class="news2-grid">
+      <section class="news2-card"><h2>Paramètres respiratoires</h2>
+        <div class="news2-row"><label for="news2-rr">Fréquence respiratoire<small>Respirations par minute</small></label><input id="news2-rr" data-news2="rr" inputmode="decimal" placeholder="ex. 18"></div>
+        <div class="news2-row"><label for="news2-spo2">SpO₂<small>Échelle 2 uniquement si cible 88–92 % sur indication clinique</small></label><input id="news2-spo2" data-news2="spo2" inputmode="decimal" placeholder="ex. 96"><select id="news2-scale" data-news2="scale" aria-label="Échelle de saturation"><option value="1">Échelle 1 · cible habituelle</option><option value="2">Échelle 2 · cible 88–92 %</option></select></div>
+        <div class="news2-row"><label for="news2-o2">Oxygène supplémentaire<small>Ajouter 2 points si oxygène pour maintenir la saturation cible</small></label><select id="news2-o2" data-news2="o2"><option value="0">Non · air ambiant</option><option value="2">Oui · oxygène</option></select></div>
+      </section>
+      <section class="news2-card"><h2>Constantes</h2>
+        <div class="news2-row"><label for="news2-sbp">Pression systolique<small>Valeur systolique uniquement</small></label><input id="news2-sbp" data-news2="sbp" inputmode="decimal" placeholder="ex. 120"><span>mmHg</span></div>
+        <div class="news2-row"><label for="news2-pulse">Pouls<small>Battements par minute</small></label><input id="news2-pulse" data-news2="pulse" inputmode="decimal" placeholder="ex. 80"><span>/min</span></div>
+        <div class="news2-row"><label for="news2-temp">Température<small>En degrés Celsius</small></label><input id="news2-temp" data-news2="temp" inputmode="decimal" placeholder="ex. 37,0"><span>°C</span></div>
+        <div class="news2-row"><label for="news2-conscious">Conscience<small>Confusion = nouvelle, aiguë ou inhabituelle</small></label><select id="news2-conscious" data-news2="conscious"><option value="0">Alerte</option><option value="3">Confusion nouvelle</option><option value="3">Réponse V / P / U</option></select></div>
+      </section>
+    </div>
+    <section class="news2-summary" aria-live="polite"><div class="news2-total"><span>Total NEWS2</span><strong id="news2-total">— / 20</strong><span id="news2-level" class="news2-level">En attente des constantes</span></div><div id="news2-detail" class="news2-note">Renseignez les six paramètres pour obtenir le niveau de risque.</div><div id="news2-alert"></div></section>
+    <p class="news2-note">Outil d’aide à la révision et à la communication clinique. Le NEWS2 ne remplace ni l’évaluation clinique, ni les protocoles locaux, ni l’appel à un médecin. L’échelle 2 doit être utilisée uniquement sur indication d’un clinicien qualifié.</p>
+  </section>`;
+  const root=app.querySelector('.news2');
+  const num=v=>{const x=parseFloat(String(v).replace(',','.'));return Number.isFinite(x)&&x>0?x:null};
+  const readScore=(key,v,scale)=>{
+    if(v===null)return null;
+    if(key==='rr')return v<=8||v>=25?3:v<=11?1:v>=21?2:0;
+    if(key==='spo2')return scale==='2'?(v<=83?3:v<=85?2:v<=87?1:v<=92?0:v<=94?1:v<=96?2:3):(v<=91?3:v<=93?2:v<=95?1:0);
+    if(key==='sbp')return v<=90?3:v<=100?2:v<=110?1:v>=220?3:0;
+    if(key==='pulse')return v<=40||v>=131?3:v<=50||v>=91?1:v>=111?2:0;
+    if(key==='temp')return v<=35?3:v<=36?1:v<=38?0:v<=39?1:2;
+    return Number(v);
+  };
+  const render=()=>{
+    const values={};root.querySelectorAll('[data-news2]').forEach(el=>values[el.dataset.news2]=el.value);
+    const keys=['rr','spo2','sbp','pulse','temp','conscious'];
+    const scores=keys.map(k=>k==='conscious'?readScore(k,values[k],values.scale):readScore(k,num(values[k]),values.scale));
+    const total=scores.every(x=>x!==null)?scores.reduce((a,b)=>a+b,0)+Number(values.o2||0):null;
+    const totalEl=root.querySelector('#news2-total'),levelEl=root.querySelector('#news2-level'),detail=root.querySelector('#news2-detail'),alert=root.querySelector('#news2-alert');
+    if(total===null){totalEl.textContent='— / 20';levelEl.textContent='En attente des constantes';levelEl.className='news2-level';detail.textContent='Renseignez les six paramètres pour obtenir le niveau de risque.';alert.innerHTML='';return}
+    const red=scores.some(x=>x===3), level=total>=7?['high','Risque élevé']:total>=5?['medium','Risque moyen']:['low','Risque faible'];
+    totalEl.textContent=total+' / 20';levelEl.textContent=level[1];levelEl.className='news2-level '+level[0];
+    detail.textContent='Détail : '+scores.join(' + ')+' + '+Number(values.o2||0)+' point(s) oxygène.';
+    alert.innerHTML=red?'<div class="news2-alert">Au moins un paramètre vaut 3 points : évaluation clinique et escalade selon le protocole local.</div>':'';
+  };
+  root.querySelectorAll('[data-news2]').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
+  render();
+}
+function renderClearance(){
+  app.innerHTML=`<section class="news2 clearance">
+    <div class="eyebrow">Fonction rénale · adulte</div>
+    <h1>Clairance de la créatinine</h1>
+    <p class="lead">Estimation selon Cockcroft–Gault. Saisissez l’âge, le poids utilisé pour le calcul, le sexe et la créatinine sérique.</p>
+    <section class="news2-card">
+      <div class="news2-row"><label for="cg-age">Âge<small>En années</small></label><input id="cg-age" data-cg="age" inputmode="decimal" placeholder="ex. 65"><span>ans</span></div>
+      <div class="news2-row"><label for="cg-weight">Poids utilisé<small>Le choix du poids peut nécessiter une adaptation selon la situation clinique</small></label><input id="cg-weight" data-cg="weight" inputmode="decimal" placeholder="ex. 70"><span>kg</span></div>
+      <div class="news2-row"><label for="cg-sex">Sexe<small>Facteur historique de l’équation</small></label><select id="cg-sex" data-cg="sex"><option value="1">Homme</option><option value="0.85">Femme</option></select></div>
+      <div class="news2-row"><label for="cg-creat">Créatinine sérique<small>Conversion automatique si la valeur est saisie en µmol/L</small></label><input id="cg-creat" data-cg="creat" inputmode="decimal" placeholder="ex. 100"><select id="cg-unit" data-cg="unit" aria-label="Unité de créatinine"><option value="umol">µmol/L</option><option value="mg">mg/dL</option></select></div>
+    </section>
+    <section class="news2-summary" aria-live="polite"><div class="news2-total"><span>Clairance estimée</span><strong id="cg-result">—</strong><span class="news2-level">mL/min</span></div><div id="cg-detail" class="news2-note">Renseignez les quatre paramètres pour obtenir l’estimation.</div></section>
+    <p class="news2-note">Formule : [(140 − âge) × poids] ÷ [72 × créatinine en mg/dL], avec un facteur 0,85 chez la femme. Cette estimation peut être inadaptée selon l’âge, la corpulence, l’insuffisance rénale aiguë ou les variations rapides de créatinine. Elle ne remplace pas l’avis médical, le protocole local ou la référence utilisée pour un médicament.</p>
+  </section>`;
+  const root=app.querySelector('.clearance');
+  const num=v=>{const x=parseFloat(String(v).replace(',','.'));return Number.isFinite(x)&&x>0?x:null};
+  const fmt=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:1});
+  const render=()=>{
+    const values={};root.querySelectorAll('[data-cg]').forEach(el=>values[el.dataset.cg]=el.value);
+    const age=num(values.age),weight=num(values.weight),creat=num(values.creat);
+    const out=root.querySelector('#cg-result'),detail=root.querySelector('#cg-detail');
+    if(age===null||weight===null||creat===null||age>=140){out.textContent='—';detail.textContent='Renseignez des valeurs valides (âge inférieur à 140 ans, poids et créatinine supérieurs à 0).';return}
+    const scr=values.unit==='umol'?creat/88.4:creat, result=((140-age)*weight)/(72*scr)*Number(values.sex);
+    out.textContent=fmt(result);
+    detail.textContent='Créatinine convertie : '+fmt(scr)+' mg/dL · Facteur sexe : '+(values.sex==='0.85'?'0,85':'1')+' · Résultat à interpréter avec le contexte clinique.';
+  };
+  root.querySelectorAll('[data-cg]').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
+  render();
+}
 function renderDoses(){
   app.innerHTML=`<nav class="subtabs" aria-label="Outils de calcul">
     <button class="tab" data-sub="calc" aria-pressed="${dosesSub==="calc"}">Calculs infirmiers</button>
     <button class="tab" data-sub="edm" aria-pressed="${dosesSub==="edm"}">État de mal</button>
+    <button class="tab" data-sub="news2" aria-pressed="${dosesSub==="news2"}">NEWS2</button>
+    <button class="tab" data-sub="clearance" aria-pressed="${dosesSub==="clearance"}">Clairance</button>
     <button class="tab smur" data-sub="smur" aria-pressed="${dosesSub==="smur"}">Fiches SMUR</button>
   </nav><div id="dzhost"></div>`;
   app.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{dosesSub=b.dataset.sub;renderDoses()});
+  if(dosesSub==="news2"){renderNews2();return}
+  if(dosesSub==="clearance"){renderClearance();return}
   if(dosesSub==="smur"){renderSMUR();return}
   if(dosesSub==="edm") mountShadow(DZ_CSS,DZ_HTML,DZ_INIT); else mountShadow(CI_CSS,CI_HTML,CI_INIT);
 }
