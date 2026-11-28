@@ -108,6 +108,19 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .reveal{margin-top:10px}
 .answer{margin-top:10px;background:var(--ok-bg);border-radius:10px;padding:10px 12px}
 .note{font-size:.8rem;color:var(--muted);margin-top:18px;max-width:70ch}
+/* schéma ECG pédagogique intégré aux urgences */
+.ecg-panel{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:var(--r);padding:15px 16px}
+.ecg-panel h3{font-size:1.05rem;margin-bottom:5px}
+.ecg-panel>p{margin:0;color:var(--muted);font-size:.9rem}
+.ecg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px}
+.ecg-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.ecg-card strong{display:block;font-family:var(--f-display);font-size:1rem}
+.ecg-card small{display:block;color:var(--muted);line-height:1.3;margin-top:2px}
+.ecg-card svg{width:100%;height:auto;display:block;margin-top:8px;border-radius:7px}
+.ecg-card.plus strong{color:var(--danger)} .ecg-card.minus strong{color:var(--accent)}
+.ecg-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;color:var(--muted);font-size:.82rem}
+.ecg-legend b{color:var(--ink)}
+.ecg-note{margin-top:10px!important;font-size:.78rem!important}
 /* quiz */
 .quiz{padding-block:24px 48px;max-width:640px;margin:0 auto}
 .qcard{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:var(--r);padding:20px;margin-top:14px}
@@ -180,7 +193,7 @@ body.printing .map svg{max-width:70px}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;padding-top:16px}
 .subtabs .tab{text-decoration:none;display:inline-block}
 .subtabs .smur{border-style:dashed}
-@media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.blocks{grid-template-columns:minmax(0,1fr)} nav.tabs{margin-left:0;width:100%;overflow-x:auto;padding-bottom:2px}.tab{white-space:nowrap}.hero{padding-top:22px}.grid{grid-template-columns:1fr;gap:12px}.card{padding:15px 14px}.results{margin-top:14px}}
+@media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.blocks{grid-template-columns:minmax(0,1fr)} nav.tabs{margin-left:0;width:100%;overflow-x:auto;padding-bottom:2px}.tab{white-space:nowrap}.hero{padding-top:22px}.grid{grid-template-columns:1fr;gap:12px}.card{padding:15px 14px}.results{margin-top:14px}.ecg-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1822,6 +1835,30 @@ function renderList(onlyFav){
 }
 
 const ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+function ecgTrace(type){
+  const elevated=type==="plus";
+  const stY=elevated?50:70;
+  return `<svg viewBox="0 0 320 120" role="img" aria-label="Tracé ECG simplifié avec ${elevated?"sus-décalage":"sous-décalage"} du segment ST">
+    <defs><pattern id="grid-${type}" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width="1"/></pattern></defs>
+    <rect width="320" height="120" rx="7" fill="url(#grid-${type})"/>
+    <path d="M0 60 H320" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="M10 60 H48 Q58 60 64 54 Q70 48 76 60 H96 L104 60 L110 22 L116 96 L122 60 H145 Q160 ${stY} 176 ${stY} Q190 ${stY} 202 60 H218 Q230 60 236 53 Q242 46 248 60 H320" fill="none" stroke="${elevated?'#c63a3a':'#1f6f8b'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 ${stY} H194" stroke="${elevated?'#c63a3a':'#1f6f8b'}" stroke-width="5" stroke-linecap="round"/>
+    <text x="198" y="${elevated?42:87}" fill="currentColor" font-size="12" font-family="system-ui, sans-serif" font-weight="700">ST</text>
+  </svg>`;
+}
+function ecgSTPanel(){
+  return `<section class="ecg-panel" aria-labelledby="ecg-title">
+    <h3 id="ecg-title">Repère ECG : comprendre ST+ et ST−</h3>
+    <p>Le segment ST se lit par rapport à la ligne de base entre le QRS et l’onde T.</p>
+    <div class="ecg-grid">
+      <div class="ecg-card plus"><strong>ST+ · sus-décalage</strong><small>Le segment ST est au-dessus de la ligne de base.</small>${ecgTrace("plus")}</div>
+      <div class="ecg-card minus"><strong>ST− · sous-décalage</strong><small>Le segment ST est au-dessous de la ligne de base.</small>${ecgTrace("minus")}</div>
+    </div>
+    <div class="ecg-legend"><span><b>Ligne pointillée</b> : ligne de base</span><span><b>ST</b> : segment à repérer après le QRS</span></div>
+    <p class="ecg-note">Schéma simplifié pour la révision. Un ECG réel se lit dans son ensemble, avec les dérivations, les symptômes et les examens ; ce repère ne pose pas un diagnostic à lui seul.</p>
+  </section>`;
+}
 function renderFiche(id){
   const f=F.find(x=>x.id===id); if(!f){location.hash="";return go("list")}
   const fav=store.fav.includes(id),done=store.done.includes(id);
@@ -1843,6 +1880,7 @@ function ficheHTML(f,fav,done){
       <button class="btn" id="done" aria-pressed="${done}">${done?"✓ Révisée":"Marquer révisée"}</button></div></div>
       <figure class="map">${bodyMap(zonesOf(f))}<figcaption><b>Où ça se passe</b>${zonesOf(f).map(z=>ZLAB[z]).join(" · ")}</figcaption></figure></div>
 </div>
+    ${f.id==="sca"?ecgSTPanel():""}
     <div class="blocks">
       <div class="blk wide"><h3><span class="n">1</span>${L[0]}</h3><div class="flow">${f.meca.map((m,i)=>`${i?'<span class="arr">→</span>':""}<span class="step">${esc(m)}</span>`).join("")}</div></div>
       <div class="blk"><h3><span class="n">2</span>${L[1]}</h3>${ul(f.signes)}</div>
@@ -2268,6 +2306,7 @@ function renderSMUR(){
     <div class="eyebrow">Réflexes d’urgence · SMUR</div>
     <h1 style="font-size:clamp(1.7rem,4.5vw,2.4rem);margin-top:6px">Fiches SMUR</h1>
     <p style="color:var(--muted);max-width:62ch">Un accès rapide aux fiches d’urgence déjà présentes dans Soignote. Touchez une fiche pour retrouver les signes, les examens, le traitement et le rôle infirmier.</p>
+    ${ecgSTPanel()}
     <div class="grid smur-grid">${fiches.map(cardHTML).join("")}</div>
     <p class="note">Support de révision : ces fiches ne remplacent pas les protocoles du SMUR, la prescription médicale ou les consignes de l’équipe.</p>
   </section>`;
