@@ -134,6 +134,25 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .mini{width:44px;height:88px;flex:none}
 .card .row{display:flex;gap:10px;align-items:flex-start}
 .card .row>div{min-width:0;display:flex;flex-direction:column;gap:6px}
+/* Accueil : un point de départ clair avant les fiches et les outils. */
+.home{padding-block:24px 48px}
+.home-hero{background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--accent) 10%,var(--surface)));border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:var(--shadow)}
+.home-hero h1{font-size:clamp(1.9rem,6vw,3.1rem);line-height:1.04;margin-top:7px;max-width:13ch}
+.home-hero p{max-width:58ch;margin:12px 0 0;color:var(--muted)}
+.home-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.home-actions .btn{min-height:42px}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.quick-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:150px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;cursor:pointer;color:var(--ink);font:inherit;box-shadow:0 1px 0 rgba(20,33,58,.02);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.quick-card:hover,.quick-card:focus-visible{border-color:var(--accent);box-shadow:var(--shadow);transform:translateY(-2px)}
+.quick-card .qicon{font-size:1.5rem;line-height:1}
+.quick-card strong{font-family:var(--f-display);font-size:1.08rem}
+.quick-card span:last-child{color:var(--muted);font-size:.88rem;line-height:1.35}
+.home-section{margin-top:24px}
+.home-section h2{font-size:1.25rem}
+.home-section p{color:var(--muted);margin:5px 0 0}
+.home-cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.home-cats .chip{font-size:.84rem}
+@media (max-width:460px){.home-grid{grid-template-columns:1fr}.home-hero{padding:20px}.home-actions{display:grid;grid-template-columns:1fr 1fr}.home-actions .btn{padding-inline:10px}}
 /* impression PDF */
 .print-cover{display:flex;flex-direction:column;gap:12px;padding-top:70mm!important}
 .print-cover h1{font-size:44px;font-weight:800}
@@ -168,6 +187,7 @@ body.printing .map svg{max-width:70px}
 <header class="top"><div class="wrap">
   <button class="logo" id="home" aria-label="Accueil Soignote">Soi<span>gnote</span></button>
   <nav class="tabs" aria-label="Sections">
+    <button class="tab" data-view="home" aria-pressed="false">Accueil</button>
     <button class="tab" data-view="list" aria-pressed="true">Fiches</button>
     <button class="tab" data-view="fav" aria-pressed="false">Favoris</button>
     <button class="tab" data-view="quiz" aria-pressed="false">Quiz</button>
@@ -1740,13 +1760,34 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("soignote
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 const toggle=(arr,id)=>{const i=store[arr].indexOf(id);i<0?store[arr].push(id):store[arr].splice(i,1);save()};
 
-let state={view:"list",cat:null,q:"",returnView:"list"};
+let state={view:"home",cat:null,q:"",returnView:"list"};
 const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const col=cat=>`var(${CATS[cat].c})`;
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 
 function setTabs(v){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)))}
+
+function renderHome(){
+  const cats=Object.keys(CATS).filter(c=>F.some(f=>f.cat===c));
+  app.innerHTML=`<section class="home">
+    <div class="home-hero">
+      <div class="eyebrow">Révisions IFSI · Soignote</div>
+      <h1>Réviser sans se perdre.</h1>
+      <p>Toutes vos fiches, vos outils de calcul et votre entraînement au même endroit. Choisissez votre objectif, puis revenez toujours à l’accueil en un geste.</p>
+      <div class="home-actions"><button class="btn primary" data-home="list">Voir les fiches</button><button class="btn" data-home="doses">Outils et doses</button></div>
+    </div>
+    <div class="home-grid" aria-label="Accès rapides">
+      <button class="quick-card" data-home="list"><span class="qicon">▦</span><strong>${F.length} fiches</strong><span>Pathologies classées par spécialité, avec recherche et favoris.</span></button>
+      <button class="quick-card" data-home="doses"><span class="qicon">⌁</span><strong>Calculs & urgences</strong><span>Dilutions, perfusions, doses, état de mal et fiches SMUR.</span></button>
+      <button class="quick-card" data-home="quiz"><span class="qicon">?</span><strong>Quiz de révision</strong><span>Des questions tirées de vos fiches, en priorité celles à revoir.</span></button>
+      <button class="quick-card" data-home="fav"><span class="qicon">★</span><strong>${store.fav.length} favoris</strong><span>Retrouvez les fiches que vous voulez garder sous la main.</span></button>
+    </div>
+    <section class="home-section"><h2>Par spécialité</h2><p>Accédez directement au thème que vous révisez.</p><div class="home-cats">${cats.map(c=>`<button class="chip" style="--c:${col(c)}" data-cat-home="${c}">${CATS[c].n} · ${F.filter(f=>f.cat===c).length}</button>`).join("")}</div></section>
+  </section>`;
+  app.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>go(b.dataset.home));
+  app.querySelectorAll("[data-cat-home]").forEach(b=>b.onclick=()=>{state.cat=b.dataset.catHome;go("list")});
+}
 
 function cardHTML(f){
   const fav=store.fav.includes(f.id),done=store.done.includes(f.id);
@@ -2251,9 +2292,9 @@ function renderDoses(){
   if(dosesSub==="edm") mountShadow(DZ_CSS,DZ_HTML,DZ_INIT); else mountShadow(CI_CSS,CI_HTML,CI_INIT);
 }
 
-function go(v){state.view=v;setTabs(v);if(v==="quiz")renderQuiz();else if(v==="doses")renderDoses();else renderList(v==="fav");window.scrollTo(0,0)}
+function go(v){state.view=v;setTabs(v);if(v==="home")renderHome();else if(v==="quiz")renderQuiz();else if(v==="doses")renderDoses();else renderList(v==="fav");window.scrollTo(0,0)}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(location.hash)history.replaceState(null,"",location.pathname+location.search);go(b.dataset.view)});
-document.getElementById("home").onclick=()=>{state.cat=null;state.q="";if(location.hash)history.replaceState(null,"",location.pathname+location.search);go("list")};
+document.getElementById("home").onclick=()=>{state.cat=null;state.q="";if(location.hash)history.replaceState(null,"",location.pathname+location.search);go("home")};
 function route(){const id=location.hash.slice(1);if(id==="doses"){go("doses");return}if(id&&F.some(f=>f.id===id)){setTabs("list");renderFiche(id)}else go(state.view)}
 window.addEventListener("hashchange",route);
 const setHdr=()=>{const h=document.querySelector("header.top");if(h)document.documentElement.style.setProperty("--hdr",(h.offsetHeight)+"px")};
