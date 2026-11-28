@@ -1792,13 +1792,19 @@ function renderHome(){
     </div>
     <div class="home-grid" aria-label="Accès rapides">
       <button class="quick-card" data-home="list"><span class="qicon">▦</span><strong>${F.length} fiches</strong><span>Pathologies classées par spécialité, avec recherche et favoris.</span></button>
-      <button class="quick-card" data-home="doses"><span class="qicon">⌁</span><strong>Calculs & urgences</strong><span>Dilutions, perfusions, doses, état de mal et fiches SMUR.</span></button>
+      <button class="quick-card" data-home="dilutions"><span class="qicon">⌁</span><strong>Dilutions & calculs</strong><span>Volume à prélever, dilution finale, perfusions, SAP et oxygène.</span></button>
+      <button class="quick-card" data-home="gas"><span class="qicon">◌</span><strong>Gaz du sang</strong><span>Retrouvez directement les fiches qui contiennent les éléments de gaz du sang.</span></button>
       <button class="quick-card" data-home="quiz"><span class="qicon">?</span><strong>Quiz de révision</strong><span>Des questions tirées de vos fiches, en priorité celles à revoir.</span></button>
       <button class="quick-card" data-home="fav"><span class="qicon">★</span><strong>${store.fav.length} favoris</strong><span>Retrouvez les fiches que vous voulez garder sous la main.</span></button>
     </div>
     <section class="home-section"><h2>Par spécialité</h2><p>Accédez directement au thème que vous révisez.</p><div class="home-cats">${cats.map(c=>`<button class="chip" style="--c:${col(c)}" data-cat-home="${c}">${CATS[c].n} · ${F.filter(f=>f.cat===c).length}</button>`).join("")}</div></section>
   </section>`;
-  app.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>go(b.dataset.home));
+  app.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>{
+    const target=b.dataset.home;
+    if(target==="gas"){state.cat=null;state.q="gaz du sang";go("list");return}
+    if(target==="dilutions"){dosesSub="calc";go("doses");return}
+    go(target);
+  });
   app.querySelectorAll("[data-cat-home]").forEach(b=>b.onclick=()=>{state.cat=b.dataset.catHome;go("list")});
 }
 
